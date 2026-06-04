@@ -9,6 +9,7 @@ const UN = (id, w = 800) =>
 export const MOCK_ME = {
   user_id: 42,
   username: 'dain_architect',
+  email: 'dain@example.com',
   display_name: 'Dain Kim',
   role: 'Architecture Student',
   affiliation: 'Korea University',
@@ -18,6 +19,15 @@ export const MOCK_ME = {
   following_count: 4,
   follower_count: 3,
   board_count: 3,
+  /* Notification preferences — 5 categories × 2 channels (push / email).
+     Defaults: security ON (locked in UI), marketing OFF, others ON. */
+  notifications: {
+    social:    { push: true,  email: true  },
+    content:   { push: true,  email: true  },
+    security:  { push: true,  email: true  },
+    recommend: { push: true,  email: false },
+    marketing: { push: false, email: false },
+  },
 }
 
 export const MOCK_FOLLOWING = [

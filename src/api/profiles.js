@@ -19,14 +19,41 @@ export const USE_MOCK = true
 
 const clone = (x) => JSON.parse(JSON.stringify(x))
 
+/* While USE_MOCK is on, accumulate updates (avatar_url, display_name, items, …)
+   into localStorage so they survive a reload. Wiped automatically when the
+   real backend is connected. */
+const LS_PATCH = 'archibe_mock_me'
+const readPatch = () => { try { return JSON.parse(localStorage.getItem(LS_PATCH) || '{}') } catch { return {} } }
+const writePatch = (p) => localStorage.setItem(LS_PATCH, JSON.stringify(p))
+
 export async function getMyProfile() {
-  if (USE_MOCK) return clone(MOCK_ME)
+  if (USE_MOCK) return { ...clone(MOCK_ME), ...readPatch() }
   return callApi('GET', '/auth/me/')
 }
 
 export async function updateMyProfile(patch) {
-  if (USE_MOCK) return { ...clone(MOCK_ME), ...patch }
+  if (USE_MOCK) {
+    const merged = { ...readPatch(), ...patch }
+    writePatch(merged)
+    return { ...clone(MOCK_ME), ...merged }
+  }
   return callApi('PATCH', '/users/me/', patch)
+}
+
+/**
+ * Update notification preferences.
+ *
+ * `patch` is the FULL preferences object — { social: { push, email }, content: {...}, ... }
+ * (UI sends the merged result so backend doesn't need partial-merge logic).
+ *
+ * Backend mapping (verify against archi-tinder):
+ *   PATCH /users/me/  { notifications: {...} }     ← if it's a nested field on UserProfile
+ *   PATCH /users/me/notifications/  {...}           ← if exposed as a dedicated endpoint
+ * Currently we pipe through updateMyProfile so the mock LS_PATCH persists it
+ * the same way as other profile fields.
+ */
+export async function updateNotificationPrefs(prefs) {
+  return updateMyProfile({ notifications: prefs })
 }
 
 export async function getBoards(userId) {
@@ -47,4 +74,24 @@ export async function getFollowers(userId) {
 export async function setBoardVisibility(boardId, visibility) {
   if (USE_MOCK) return { id: boardId, visibility }
   return callApi('PATCH', `/boards/${boardId}/`, { visibility })
+}
+
+/**
+ * Change password.
+ *
+ * Backend mapping (verify against archi-tinder when wiring):
+ *   POST /auth/password/change/  { current_password, new_password }
+ * SimpleJWT alone doesn't ship this endpoint — the backend probably
+ * exposes it through dj-rest-auth / djoser / a custom view. Adjust the
+ * path here if the backend uses a different one (e.g. `/users/me/password/`).
+ */
+export async function changePassword({ current_password, new_password }) {
+  if (!current_password) throw new Error('현재 비밀번호를 입력해주세요.')
+  if (!new_password || new_password.length < 8) throw new Error('새 비밀번호는 8자 이상이어야 합니다.')
+  if (USE_MOCK) {
+    /* Mock can't actually verify the current password — pretend success
+       so the UI flow can be tested. Real verification happens server-side. */
+    return { detail: 'password changed (mock)' }
+  }
+  return callApi('POST', '/auth/password/change/', { current_password, new_password })
 }

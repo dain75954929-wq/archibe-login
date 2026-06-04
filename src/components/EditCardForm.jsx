@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 
 const ITEM_TYPES = {
   instagram: { label: 'Instagram', placeholder: '@handle' },
@@ -10,7 +10,9 @@ const ITEM_TYPES = {
 const field = {
   width: '100%', padding: '12px 14px',
   background: 'var(--color-surface)', border: '1px solid var(--color-border)',
-  borderRadius: 'var(--radius-md)', color: 'var(--color-text)', fontSize: 14,
+  borderRadius: 'var(--radius-md)', color: 'var(--color-text)',
+  /* 16px 이상이어야 iOS Safari가 포커스 시 자동 줌인을 안 함 (모바일 가독성 표준값) */
+  fontSize: 16,
 }
 const label = {
   fontSize: 11, fontWeight: 600, letterSpacing: 'var(--ls-caps)',
@@ -26,6 +28,10 @@ export default function EditCardForm({ user, onChange, showItems = true }) {
     items: (user.items || []).map((it, i) => ({ id: i + 1, ...it })),
   }))
   const [seq, setSeq] = useState((user.items || []).length)
+  /* When a new item is added, remember its id so the next render can focus
+     its input and scroll it into view (otherwise the new row appears below
+     the viewport and the user doesn't notice). Cleared once consumed. */
+  const focusItemId = useRef(null)
 
   // push changes up live
   const commit = (next) => { setDraft(next); onChange?.(next) }
@@ -34,6 +40,7 @@ export default function EditCardForm({ user, onChange, showItems = true }) {
 
   const addItem = (type) => {
     const id = seq + 1; setSeq(id)
+    focusItemId.current = id
     commit({ ...draft, items: [...draft.items, { id, type, label: ITEM_TYPES[type].label, value: '' }] })
   }
   const setItemValue = (id, value) =>
@@ -55,11 +62,7 @@ export default function EditCardForm({ user, onChange, showItems = true }) {
         <span style={label}>소속 (Affiliation)</span>
         <input style={field} value={draft.affiliation} onChange={setText('affiliation')} placeholder="Korea University" />
       </label>
-      <label>
-        <span style={label}>사용자 ID (Username)</span>
-        <input style={{ ...field, color: 'var(--color-text-muted)', cursor: 'not-allowed' }} value={user.username} readOnly />
-        <span style={{ fontSize: 11, color: 'var(--color-text-dim)', marginTop: 4, display: 'block' }}>고유 식별자 — 변경할 수 없습니다.</span>
-      </label>
+      {/* 사용자 ID는 설정 → 계정에서 별도 관리. 명함/프로필 수정 폼에서는 노출하지 않음. */}
 
       {/* 추가 항목 — 명함 수정에서만 노출 (프로필 수정에는 없음) */}
       {showItems && (
@@ -91,6 +94,29 @@ export default function EditCardForm({ user, onChange, showItems = true }) {
               <div key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <span style={{ flexShrink: 0, width: 76, fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)' }}>{ITEM_TYPES[it.type]?.label || 'Link'}</span>
                 <input
+                  ref={(el) => {
+                    if (el && it.id === focusItemId.current) {
+                      focusItemId.current = null
+                      el.focus()
+                      /* Wait until the on-screen keyboard finishes resizing the
+                         visual viewport, THEN scroll so the input lands in the
+                         remaining (smaller) visible area — not behind the keyboard. */
+                      const vv = window.visualViewport
+                      let done = false
+                      const reveal = () => {
+                        if (done) return
+                        done = true
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                      }
+                      if (vv) {
+                        const onResize = () => { vv.removeEventListener('resize', onResize); reveal() }
+                        vv.addEventListener('resize', onResize)
+                        setTimeout(reveal, 400)     // fallback if no resize fires (desktop, etc.)
+                      } else {
+                        requestAnimationFrame(reveal)
+                      }
+                    }
+                  }}
                   style={{ ...field, flex: 1, minWidth: 0 }}
                   value={it.value}
                   placeholder={ITEM_TYPES[it.type]?.placeholder}

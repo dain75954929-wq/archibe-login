@@ -17,9 +17,24 @@ export function getTheme() {
   return localStorage.getItem(STORE_KEY) || document.documentElement.dataset.theme || DEFAULT_THEME
 }
 
+function setMetaThemeColor(hex) {
+  let meta = document.querySelector('meta[name="theme-color"]')
+  if (!meta) {
+    meta = document.createElement('meta')
+    meta.setAttribute('name', 'theme-color')
+    document.head.appendChild(meta)
+  }
+  meta.setAttribute('content', hex)
+}
+
 export function applyTheme(id) {
-  document.documentElement.dataset.theme = id
-  localStorage.setItem(STORE_KEY, id)
+  const t = THEMES.find((x) => x.id === id) || THEMES[0]
+  document.documentElement.dataset.theme = t.id
+  localStorage.setItem(STORE_KEY, t.id)
+  /* Drive the mobile browser-chrome / overscroll tint with the theme bg —
+     this is what fixes the white peeking on iOS Safari when bouncing the
+     document past its bounds in a dark theme. */
+  setMetaThemeColor(t.bg)
 }
 
 /* ─── Fonts (design.md §2 / §6 — the two body-font candidates) ─── */

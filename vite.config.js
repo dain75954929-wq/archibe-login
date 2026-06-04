@@ -7,5 +7,6 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5175,
+    host: true,   // LAN 노출 — 같은 와이파이의 폰에서 접속 가능
   },
 })

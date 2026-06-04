@@ -1,18 +1,42 @@
 import { useEffect, useState, useRef } from 'react'
-import { getMyProfile, getBoards, getFollowing, getFollowers, updateMyProfile } from '../api/profiles.js'
+import { getMyProfile, getBoards, getFollowing, getFollowers, updateMyProfile, updateNotificationPrefs, changePassword } from '../api/profiles.js'
 import BusinessCard from '../components/BusinessCard.jsx'
 import BoardList from '../components/BoardList.jsx'
 import FollowList from '../components/FollowList.jsx'
 import SettingsList from '../components/SettingsList.jsx'
 import EditCardForm from '../components/EditCardForm.jsx'
+import AccountForm from '../components/AccountForm.jsx'
+import NotificationsForm from '../components/NotificationsForm.jsx'
 import ThemePicker from '../components/ThemePicker.jsx'
 import FontPicker from '../components/FontPicker.jsx'
 import { getTheme, applyTheme, getFont, applyFont } from '../themes.js'
-import { IconBack, IconShare, IconSettings, IconMore, IconEdit, IconUpload } from '../components/icons.jsx'
+import { IconBack, IconShare, IconSettings, IconEdit, IconUpload, IconCamera } from '../components/icons.jsx'
 
 const initials = (name) =>
   (name || '').split(/\s+/).map((w) => w[0] || '').join('').slice(0, 2).toUpperCase()
 const composeBio = (u) => [u.role, u.affiliation].filter(Boolean).join(' · ')
+
+/* Resize+square-crop the picked image to a small JPEG data URL — keeps the
+   localStorage payload tiny while mock-persisted, and matches what an avatar
+   upload endpoint would do server-side. */
+function resizeToSquareDataUrl(file, size = 256) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = size; canvas.height = size
+      const ctx = canvas.getContext('2d')
+      const scale = size / Math.min(img.width, img.height)
+      const w = img.width * scale, h = img.height * scale
+      ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h)
+      URL.revokeObjectURL(url)
+      resolve(canvas.toDataURL('image/jpeg', 0.85))
+    }
+    img.onerror = (e) => { URL.revokeObjectURL(url); reject(e) }
+    img.src = url
+  })
+}
 
 /* ── small UI atoms ── */
 function IconBtn({ children, onClick, title }) {
@@ -64,6 +88,19 @@ export default function ProfilePage() {
   const [editMode, setEditMode] = useState('card')  // 'profile' (no items) | 'card' (with 추가 항목)
   const stack = useRef([])
   const editDraft = useRef(null)
+  const accountDraft = useRef(null)
+  const fileRef = useRef(null)
+
+  const onPhoto = async (e) => {
+    const f = e.target.files?.[0]
+    e.target.value = ''      // allow re-picking the same file later
+    if (!f) return
+    try {
+      const dataUrl = await resizeToSquareDataUrl(f)
+      setUser((u) => ({ ...u, avatar_url: dataUrl }))
+      updateMyProfile({ avatar_url: dataUrl }).catch(() => {})
+    } catch (err) { console.error('[avatar] resize failed', err) }
+  }
 
   useEffect(() => { applyTheme(getTheme()); applyFont(getFont()) }, [])  // restore persisted theme + font
 
@@ -92,13 +129,28 @@ export default function ProfilePage() {
     }
     back()
   }
+  const saveAccount = async () => {
+    const d = accountDraft.current
+    if (d) {
+      const patch = {}
+      if (d.username?.trim()) patch.username = d.username.trim()
+      if (d.email?.trim())    patch.email    = d.email.trim()
+      if (Object.keys(patch).length) {
+        setUser((u) => ({ ...u, ...patch }))
+        updateMyProfile(patch).catch(() => {})
+      }
+    }
+    back()
+  }
 
   if (!user) {
     return <div style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-muted)' }}>불러오는 중…</div>
   }
 
-  const shell = { maxWidth: 460, margin: '0 auto', minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--color-bg)' }
-  const body = { flex: 1, overflowY: 'auto', padding: 16 }
+  const shell = { maxWidth: 460, margin: '0 auto', minHeight: '100vh', background: 'var(--color-bg)' }
+  /* No inner scroll container — let the document itself scroll. Pull-to-refresh
+     keeps working, and the sticky <Header> sticks to the top of the viewport. */
+  const body = { padding: 16 }
 
   /* ── views ── */
   if (view === 'share') {
@@ -136,6 +188,8 @@ export default function ProfilePage() {
           <SettingsList onSelect={(k) => {
             if (k === 'edit') { setEditMode('profile'); goto('edit') }
             else if (k === 'theme') goto('theme')
+            else if (k === 'account') goto('account')
+            else if (k === 'notifications') goto('notifications')
             else console.log('[settings]', k)
           }} />
         </div>
@@ -151,6 +205,39 @@ export default function ProfilePage() {
           <ThemePicker />
           <div style={{ height: 1, background: 'var(--color-border)', margin: '4px 0 20px' }} />
           <FontPicker />
+        </div>
+      </div>
+    )
+  }
+  if (view === 'notifications') {
+    const prefs = user.notifications || {}
+    const onPrefsChange = (next) => {
+      setUser((u) => ({ ...u, notifications: next }))
+      updateNotificationPrefs(next).catch(() => {})
+    }
+    return (
+      <div style={shell}>
+        <Header title="알림" onBack={back} />
+        <div style={body}>
+          <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 20, lineHeight: 1.5 }}>각 카테고리마다 푸시와 이메일을 따로 켜고 끌 수 있습니다. 변경 즉시 저장됩니다.</p>
+          <NotificationsForm prefs={prefs} onChange={onPrefsChange} />
+        </div>
+      </div>
+    )
+  }
+  if (view === 'account') {
+    accountDraft.current = null
+    return (
+      <div style={shell}>
+        <Header title="계정" onBack={back} right={
+          <button type="button" onClick={saveAccount} style={{ height: 36, padding: '0 10px', display: 'inline-flex', alignItems: 'center', background: 'transparent', border: 0, color: 'var(--color-accent-1)', fontSize: 14, fontWeight: 600, cursor: 'pointer', borderRadius: 18 }}>저장</button>
+        } />
+        <div style={body}>
+          <AccountForm
+            user={user}
+            onChange={(d) => { accountDraft.current = d }}
+            onPasswordChange={changePassword}
+          />
         </div>
       </div>
     )
@@ -189,12 +276,28 @@ export default function ProfilePage() {
       <Header title="Profile" sub={`@${user.username}`} right={<>
         <IconBtn onClick={() => goto('share')} title="프로필 공유"><IconShare /></IconBtn>
         <IconBtn onClick={() => goto('settings')} title="설정"><IconSettings /></IconBtn>
-        <IconBtn title="더보기"><IconMore /></IconBtn>
       </>} />
       <div style={body}>
         {/* hero */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 6, padding: '8px 0 18px' }}>
-          <div style={{ width: 96, height: 96, borderRadius: '50%', background: 'linear-gradient(135deg, var(--color-accent-1), var(--color-accent-2))', color: '#fff', fontSize: 32, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{initials(user.display_name)}</div>
+          <button type="button" onClick={() => fileRef.current?.click()} aria-label="프로필 사진 변경"
+            style={{ position: 'relative', width: 96, height: 96, borderRadius: '50%', padding: 0, border: 0, cursor: 'pointer', overflow: 'visible',
+              background: user.avatar_url ? 'transparent' : 'linear-gradient(135deg, var(--color-accent-1), var(--color-accent-2))',
+              color: '#fff', fontSize: 32, fontWeight: 600 }}>
+            <span style={{ position: 'absolute', inset: 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+              {user.avatar_url
+                ? <img src={user.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                : initials(user.display_name)}
+            </span>
+            {/* camera badge — affordance for tap-to-change */}
+            <span style={{ position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: '50%',
+              background: 'var(--color-surface)', border: '2px solid var(--color-bg)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--color-text)',
+              boxShadow: '0 1px 4px rgba(0,0,0,0.18)' }}>
+              <IconCamera width={14} height={14} />
+            </span>
+          </button>
+          <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={onPhoto} />
           <div style={{ fontSize: 22, fontWeight: 700, color: 'var(--color-text)', marginTop: 10 }}>{user.display_name}</div>
           <div style={{ fontSize: 13, color: 'var(--color-text-muted)', fontFamily: 'var(--mono)' }}>@{user.username}</div>
           <div style={{ fontSize: 14, color: 'var(--color-text-muted)', maxWidth: 320, marginTop: 2, lineHeight: 1.5 }}>{composeBio(user)}</div>

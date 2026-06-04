@@ -40,24 +40,28 @@
 }
 
 [data-theme="github-light"] {
+  color-scheme: light;
   --color-bg: #FFFFFF; --color-surface: #F6F8FA; --color-surface-2: #EFF2F5; --color-surface-3: #E1E4E8;
   --color-border: rgba(0,0,0,0.08); --color-border-soft: rgba(0,0,0,0.12);
   --color-text: #1F2328; --color-text-2: #24292F; --color-text-muted: #656D76; --color-text-dim: #8C959F;
   --color-accent-1: #0969DA; --color-accent-2: #8250DF; --color-accent-3: #953800;
 }
 [data-theme="ayu-light"] {
+  color-scheme: light;
   --color-bg: #FAFAFA; --color-surface: #FFFFFF; --color-surface-2: #F0F0F0; --color-surface-3: #E0E0E0;
   --color-border: rgba(0,0,0,0.08); --color-border-soft: rgba(0,0,0,0.12);
   --color-text: #5C6773; --color-text-2: #3E4B59; --color-text-muted: #ABB0B6; --color-text-dim: #C0C5CB;
   --color-accent-1: #F29718; --color-accent-2: #F07178; --color-accent-3: #36A3D9;
 }
 [data-theme="github-dark"] {
+  color-scheme: dark;
   --color-bg: #0D1117; --color-surface: #161B22; --color-surface-2: #1F242C; --color-surface-3: #30363D;
   --color-border: rgba(255,255,255,0.10); --color-border-soft: rgba(255,255,255,0.14);
   --color-text: #C9D1D9; --color-text-2: #E6EDF3; --color-text-muted: #8B949E; --color-text-dim: #6E7681;
   --color-accent-1: #58A6FF; --color-accent-2: #7EE787; --color-accent-3: #FFA657;
 }
 [data-theme="synthwave"] {
+  color-scheme: dark;
   --color-bg: #262335; --color-surface: #34294F; --color-surface-2: #3D3057; --color-surface-3: #463B6A;
   --color-border: rgba(255,255,255,0.10); --color-border-soft: rgba(255,255,255,0.14);
   --color-text: #F4EEE4; --color-text-2: #FFFFFF; --color-text-muted: #B6B1B1; --color-text-dim: #807878;
@@ -65,12 +69,16 @@
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body, #root { height: 100%; }
+/* Document itself is the scroller (so pull-to-refresh keeps working and
+   overscroll reveals the html background, not a white default).
+   background-attachment: fixed pins the bg to the viewport so it covers
+   the overscroll area too on iOS Safari. */
+html, body { background: var(--color-bg); background-attachment: fixed; min-height: 100%; }
 body {
-  background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-stack);
   -webkit-font-smoothing: antialiased;
 }
 button { font-family: inherit; }
-input, textarea { font-family: inherit; }
+/* font-size: 16px → iOS Safari가 input 포커스 시 자동 줌인하지 않는 임계값 */
+input, textarea, select { font-family: inherit; font-size: 16px; }
