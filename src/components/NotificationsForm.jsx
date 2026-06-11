@@ -6,13 +6,17 @@
  * (백엔드는 어차피 보안 알림을 강제로 보내므로, UI도 그 사실을 그대로 반영.)
  */
 import { IconLock } from './icons.jsx'
+import { useT } from '../i18n.js'
 
+/* Labels/hints come from i18n at render time via t(`notif.cat.${key}`) — only
+   the key + locked flag are stored here. Add a new category by appending to
+   this list and adding the matching strings to i18n.js. */
 const CATEGORIES = [
-  { key: 'social',    label: '소셜 활동',          hint: '팔로우 · 좋아요 · 댓글 · 멘션' },
-  { key: 'content',   label: '내 보드 · 프로젝트', hint: '저장 · 공유 · 초대 · 추천 노출' },
-  { key: 'security',  label: '계정 보안',          hint: '새 기기 로그인 · 비밀번호 변경', locked: true },
-  { key: 'recommend', label: '추천 · 트렌드',      hint: '개인화 추천 · 주간 다이제스트' },
-  { key: 'marketing', label: '마케팅 · 이벤트',    hint: '프로모션 안내' },
+  { key: 'social' },
+  { key: 'content' },
+  { key: 'security', locked: true },
+  { key: 'recommend' },
+  { key: 'marketing' },
 ]
 
 function Toggle({ checked, onChange, disabled }) {
@@ -58,7 +62,7 @@ function ChannelRow({ label, checked, onChange, disabled }) {
   )
 }
 
-function CategoryBlock({ cat, value, onChange }) {
+function CategoryBlock({ cat, value, onChange, t }) {
   /* security is locked ON: ignore attempts to turn it off, render checked=true regardless of stored value */
   const setChannel = (ch, v) => {
     if (cat.locked) return
@@ -76,19 +80,19 @@ function CategoryBlock({ cat, value, onChange }) {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)' }}>{cat.label}</div>
+        <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)' }}>{t(`notif.cat.${cat.key}`)}</div>
         {cat.locked && (
           <IconLock width={12} height={12} style={{ color: 'var(--color-text-dim)', flexShrink: 0 }} />
         )}
       </div>
-      <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 4, lineHeight: 1.5 }}>{cat.hint}</div>
+      <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 4, lineHeight: 1.5 }}>{t(`notif.cat.${cat.key}.hint`)}</div>
       <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <ChannelRow label="푸시"   checked={pushChecked}  onChange={(v) => setChannel('push',  v)} disabled={cat.locked} />
-        <ChannelRow label="이메일" checked={emailChecked} onChange={(v) => setChannel('email', v)} disabled={cat.locked} />
+        <ChannelRow label={t('notif.channel.push')}   checked={pushChecked}  onChange={(v) => setChannel('push',  v)} disabled={cat.locked} />
+        <ChannelRow label={t('notif.channel.email')} checked={emailChecked} onChange={(v) => setChannel('email', v)} disabled={cat.locked} />
       </div>
       {cat.locked && (
         <div style={{ marginTop: 10, fontSize: 11, color: 'var(--color-text-dim)', lineHeight: 1.5 }}>
-          보안 알림은 계정 보호를 위해 항상 켜집니다.
+          {t('notif.locked.notice')}
         </div>
       )}
     </section>
@@ -98,6 +102,7 @@ function CategoryBlock({ cat, value, onChange }) {
 const DEFAULT_VALUE = { push: false, email: false }
 
 export default function NotificationsForm({ prefs, onChange }) {
+  const t = useT()
   const setCat = (key, value) => onChange({ ...prefs, [key]: value })
   return (
     <div>
@@ -107,6 +112,7 @@ export default function NotificationsForm({ prefs, onChange }) {
           cat={cat}
           value={prefs?.[cat.key] || DEFAULT_VALUE}
           onChange={(v) => setCat(cat.key, v)}
+          t={t}
         />
       ))}
     </div>

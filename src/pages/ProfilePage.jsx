@@ -9,7 +9,9 @@ import AccountForm from '../components/AccountForm.jsx'
 import NotificationsForm from '../components/NotificationsForm.jsx'
 import ThemePicker from '../components/ThemePicker.jsx'
 import FontPicker from '../components/FontPicker.jsx'
+import LanguagePicker from '../components/LanguagePicker.jsx'
 import { getTheme, applyTheme, getFont, applyFont } from '../themes.js'
+import { useT } from '../i18n.js'
 import { IconBack, IconShare, IconSettings, IconEdit, IconUpload, IconCamera } from '../components/icons.jsx'
 
 const initials = (name) =>
@@ -40,6 +42,7 @@ function resizeToSquareDataUrl(file, size = 256) {
 
 /* ── small UI atoms ── */
 function IconBtn({ children, onClick, title }) {
+  /* title doubles as aria-label; both translatable strings come from t() at the call site */
   return (
     <button type="button" onClick={onClick} title={title} aria-label={title}
       style={{ width: 36, height: 36, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'transparent', border: 0, borderRadius: '50%', color: 'var(--color-text)', cursor: 'pointer' }}
@@ -49,7 +52,7 @@ function IconBtn({ children, onClick, title }) {
   )
 }
 
-function Header({ title, sub, onBack, right }) {
+function Header({ title, sub, onBack, right, backLabel }) {
   return (
     <header style={{
       position: 'sticky', top: 0, zIndex: 5,
@@ -60,7 +63,7 @@ function Header({ title, sub, onBack, right }) {
       borderBottom: '1px solid var(--color-border)',
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-        {onBack && <IconBtn onClick={onBack} title="뒤로"><IconBack /></IconBtn>}
+        {onBack && <IconBtn onClick={onBack} title={backLabel}><IconBack /></IconBtn>}
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--color-text)' }}>{title}</div>
           {sub && <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>{sub}</div>}
@@ -79,7 +82,8 @@ function SectionTitle({ children, count }) {
   )
 }
 
-export default function ProfilePage() {
+export default function ProfilePage({ onLogout }) {
+  const t = useT()           /* subscribes to lang changes → whole subtree re-renders on toggle */
   const [user, setUser] = useState(null)
   const [boards, setBoards] = useState([])
   const [following, setFollowing] = useState([])
@@ -144,7 +148,7 @@ export default function ProfilePage() {
   }
 
   if (!user) {
-    return <div style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-muted)' }}>불러오는 중…</div>
+    return <div style={{ padding: 40, textAlign: 'center', color: 'var(--color-text-muted)' }}>{t('common.loading')}</div>
   }
 
   const shell = { maxWidth: 460, margin: '0 auto', minHeight: '100vh', background: 'var(--color-bg)' }
@@ -153,13 +157,14 @@ export default function ProfilePage() {
   const body = { padding: 16 }
 
   /* ── views ── */
+  const backLabel = t('common.back')
   if (view === 'share') {
     return (
       <div style={shell}>
-        <Header title="프로필 공유" onBack={back} right={<IconBtn onClick={() => { setEditMode('card'); goto('edit') }} title="명함 수정"><IconEdit /></IconBtn>} />
+        <Header title={t('share.title')} onBack={back} backLabel={backLabel} right={<IconBtn onClick={() => { setEditMode('card'); goto('edit') }} title={t('share.editCard')}><IconEdit /></IconBtn>} />
         <div style={body}>
           <BusinessCard user={user} />
-          <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-text-muted)', marginTop: 16 }}>카드를 누르면 뒤집어집니다 · QR을 스캔하면 프로필이 열립니다.</p>
+          <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--color-text-muted)', marginTop: 16 }}>{t('share.caption')}</p>
         </div>
       </div>
     )
@@ -167,23 +172,23 @@ export default function ProfilePage() {
   if (view === 'following') {
     return (
       <div style={shell}>
-        <Header title="팔로잉" sub={`${following.length}명`} onBack={back} />
-        <div style={body}><FollowList users={following} emptyMessage="아직 팔로우하는 유저가 없습니다." onOpenUser={(u) => console.log('[nav] user', u.username)} /></div>
+        <Header title={t('follow.following.title')} sub={t('follow.count', { n: following.length })} onBack={back} backLabel={backLabel} />
+        <div style={body}><FollowList users={following} emptyMessage={t('follow.empty.following')} onOpenUser={(u) => console.log('[nav] user', u.username)} /></div>
       </div>
     )
   }
   if (view === 'followers') {
     return (
       <div style={shell}>
-        <Header title="팔로워" sub={`${followers.length}명`} onBack={back} />
-        <div style={body}><FollowList users={followers} emptyMessage="아직 팔로워가 없습니다." onOpenUser={(u) => console.log('[nav] user', u.username)} /></div>
+        <Header title={t('follow.followers.title')} sub={t('follow.count', { n: followers.length })} onBack={back} backLabel={backLabel} />
+        <div style={body}><FollowList users={followers} emptyMessage={t('follow.empty.followers')} onOpenUser={(u) => console.log('[nav] user', u.username)} /></div>
       </div>
     )
   }
   if (view === 'settings') {
     return (
       <div style={shell}>
-        <Header title="설정" onBack={back} />
+        <Header title={t('settings.title')} onBack={back} backLabel={backLabel} />
         <div style={body}>
           <SettingsList onSelect={(k) => {
             if (k === 'edit') { setEditMode('profile'); goto('edit') }
@@ -199,12 +204,14 @@ export default function ProfilePage() {
   if (view === 'theme') {
     return (
       <div style={shell}>
-        <Header title="테마 설정" onBack={back} />
+        <Header title={t('theme.title')} onBack={back} backLabel={backLabel} />
         <div style={body}>
-          <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 20, lineHeight: 1.5 }}>색상과 글꼴을 고르세요. 선택 즉시 적용됩니다.</p>
+          <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 20, lineHeight: 1.5 }}>{t('theme.description')}</p>
           <ThemePicker />
           <div style={{ height: 1, background: 'var(--color-border)', margin: '4px 0 20px' }} />
           <FontPicker />
+          <div style={{ height: 1, background: 'var(--color-border)', margin: '4px 0 20px' }} />
+          <LanguagePicker />
         </div>
       </div>
     )
@@ -217,9 +224,9 @@ export default function ProfilePage() {
     }
     return (
       <div style={shell}>
-        <Header title="알림" onBack={back} />
+        <Header title={t('notif.title')} onBack={back} backLabel={backLabel} />
         <div style={body}>
-          <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 20, lineHeight: 1.5 }}>각 카테고리마다 푸시와 이메일을 따로 켜고 끌 수 있습니다. 변경 즉시 저장됩니다.</p>
+          <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 20, lineHeight: 1.5 }}>{t('notif.description')}</p>
           <NotificationsForm prefs={prefs} onChange={onPrefsChange} />
         </div>
       </div>
@@ -229,14 +236,15 @@ export default function ProfilePage() {
     accountDraft.current = null
     return (
       <div style={shell}>
-        <Header title="계정" onBack={back} right={
-          <button type="button" onClick={saveAccount} style={{ height: 36, padding: '0 10px', display: 'inline-flex', alignItems: 'center', background: 'transparent', border: 0, color: 'var(--color-accent-1)', fontSize: 14, fontWeight: 600, cursor: 'pointer', borderRadius: 18 }}>저장</button>
+        <Header title={t('account.title')} onBack={back} backLabel={backLabel} right={
+          <button type="button" onClick={saveAccount} style={{ height: 36, padding: '0 10px', display: 'inline-flex', alignItems: 'center', background: 'transparent', border: 0, color: 'var(--color-accent-1)', fontSize: 14, fontWeight: 600, cursor: 'pointer', borderRadius: 18 }}>{t('common.save')}</button>
         } />
         <div style={body}>
           <AccountForm
             user={user}
             onChange={(d) => { accountDraft.current = d }}
             onPasswordChange={changePassword}
+            onLogout={onLogout}
           />
         </div>
       </div>
@@ -247,14 +255,12 @@ export default function ProfilePage() {
     const isCard = editMode === 'card'
     return (
       <div style={shell}>
-        <Header title={isCard ? '명함 수정' : '프로필 편집'} onBack={back} right={
-          <button type="button" onClick={saveEdit} style={{ height: 36, padding: '0 10px', display: 'inline-flex', alignItems: 'center', background: 'transparent', border: 0, color: 'var(--color-accent-1)', fontSize: 14, fontWeight: 600, cursor: 'pointer', borderRadius: 18 }}>저장</button>
+        <Header title={isCard ? t('edit.card.title') : t('edit.profile.title')} onBack={back} backLabel={backLabel} right={
+          <button type="button" onClick={saveEdit} style={{ height: 36, padding: '0 10px', display: 'inline-flex', alignItems: 'center', background: 'transparent', border: 0, color: 'var(--color-accent-1)', fontSize: 14, fontWeight: 600, cursor: 'pointer', borderRadius: 18 }}>{t('common.save')}</button>
         } />
         <div style={body}>
           <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 20, lineHeight: 1.5 }}>
-            {isCard
-              ? '명함에 표시될 정보를 수정합니다. QR이 가리키는 프로필 URL은 변경되지 않습니다.'
-              : '프로필 기본 정보를 수정합니다.'}
+            {isCard ? t('edit.card.description') : t('edit.profile.description')}
           </p>
           <EditCardForm user={user} showItems={isCard} onChange={(d) => { editDraft.current = d }} />
         </div>
@@ -273,14 +279,14 @@ export default function ProfilePage() {
 
   return (
     <div style={shell}>
-      <Header title="Profile" sub={`@${user.username}`} right={<>
-        <IconBtn onClick={() => goto('share')} title="프로필 공유"><IconShare /></IconBtn>
-        <IconBtn onClick={() => goto('settings')} title="설정"><IconSettings /></IconBtn>
+      <Header title={t('profile.title')} sub={`@${user.username}`} right={<>
+        <IconBtn onClick={() => goto('share')} title={t('profile.share')}><IconShare /></IconBtn>
+        <IconBtn onClick={() => goto('settings')} title={t('profile.settings')}><IconSettings /></IconBtn>
       </>} />
       <div style={body}>
         {/* hero */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 6, padding: '8px 0 18px' }}>
-          <button type="button" onClick={() => fileRef.current?.click()} aria-label="프로필 사진 변경"
+          <button type="button" onClick={() => fileRef.current?.click()} aria-label={t('profile.avatar.change')}
             style={{ position: 'relative', width: 96, height: 96, borderRadius: '50%', padding: 0, border: 0, cursor: 'pointer', overflow: 'visible',
               background: user.avatar_url ? 'transparent' : 'linear-gradient(135deg, var(--color-accent-1), var(--color-accent-2))',
               color: '#fff', fontSize: 32, fontWeight: 600 }}>
@@ -305,20 +311,20 @@ export default function ProfilePage() {
 
         {/* stats */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', marginBottom: 24, overflow: 'hidden' }}>
-          <Stat value={boards.length} label="보드" onClick={() => {}} />
-          <Stat value={followers.length} label="팔로워" onClick={() => goto('followers')} />
-          <Stat value={following.length} label="팔로잉" onClick={() => goto('following')} last />
+          <Stat value={boards.length} label={t('profile.stats.boards')} onClick={() => {}} />
+          <Stat value={followers.length} label={t('profile.stats.followers')} onClick={() => goto('followers')} />
+          <Stat value={following.length} label={t('profile.stats.following')} onClick={() => goto('following')} last />
         </div>
 
         {/* upload */}
         <button type="button" onClick={() => console.log('[upload]')}
           style={{ width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '14px 16px', minHeight: 48, background: 'linear-gradient(135deg, var(--color-accent-1), var(--color-accent-2))', color: '#fff', border: 0, borderRadius: 'var(--radius-md)', fontSize: 15, fontWeight: 600, cursor: 'pointer', marginBottom: 24 }}>
-          <IconUpload width={18} height={18} /> 프로젝트 업로드
+          <IconUpload width={18} height={18} /> {t('profile.upload')}
         </button>
 
         {/* boards */}
         <div style={{ marginBottom: 24 }}>
-          <SectionTitle count={boards.length}>보드</SectionTitle>
+          <SectionTitle count={boards.length}>{t('profile.section.boards')}</SectionTitle>
           <BoardList boards={boards} />
         </div>
       </div>

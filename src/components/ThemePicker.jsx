@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { THEMES, getTheme, applyTheme } from '../themes.js'
+import { useT } from '../i18n.js'
 
 /* Visual theme swatch — shows the theme's background + point (accent) colors
    instead of describing it in words (design.md §5.2). Selecting applies it live. */
@@ -43,7 +44,8 @@ function Group({ label, themes, current, onSelect }) {
 }
 
 export default function ThemePicker() {
+  const t = useT()
   const [current, setCurrent] = useState(getTheme())
   const select = (id) => { applyTheme(id); setCurrent(id) }
-  return <Group label="색상" themes={THEMES} current={current} onSelect={select} />
+  return <Group label={t('theme.section.color')} themes={THEMES} current={current} onSelect={select} />
 }

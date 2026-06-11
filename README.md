@@ -71,7 +71,7 @@ Runs with **mock data** out of the box (no backend needed).
 |---|---|
 | **← 뒤로** | Profile 메인으로 복귀. |
 | **프로필 편집** | 정보 수정 화면 (이름·역할·소속만, **추가 항목 없음**). |
-| **테마 설정** | 색상 · 글꼴 선택 화면. hint: `색상 · 글꼴`. |
+| **테마 설정** | 색상 · 글꼴 · 언어 선택 화면. hint: `색상 · 글꼴 · 언어`. |
 | **계정** | 계정 화면 진입. 사용자 ID·이메일 변경 + 비밀번호 변경. 저장 시 hero·명함의 핸들에 즉시 반영. |
 | **알림** | 5개 카테고리(소셜·내 보드·계정 보안·추천·마케팅) × 푸시·이메일 토글. 변경 즉시 저장. 보안은 잠금(항상 ON). |
 | **그 외** | (placeholder) — 버전·약관·오픈소스. |
@@ -82,6 +82,7 @@ Runs with **mock data** out of the box (no backend needed).
 | **← 뒤로** | 설정으로 복귀. |
 | **색상 스와치 × 4** | design.md 4테마(GitHub Light · Ayu Light · GitHub Dark · SynthWave '84) 중 선택. 즉시 `<html data-theme>` 변경 → 전체 UI 반영. `localStorage.archibe_theme` 영속. |
 | **글꼴 타일 × 2** | design.md 2폰트(IBM Plex Sans KR · Noto Serif KR) 중 선택. 미리보기는 "ARCHIBE" 글자. 즉시 `--font-stack` 변경. `localStorage.archibe_font` 영속. |
+| **언어 타일 × 2** | `한국어` / `ENGLISH` 중 선택. `<html lang>` 변경 + `localStorage.archibe_lang` 영속. `src/i18n.js`의 사전을 통해 모든 UI 문자열이 즉시 한↔영 전환 (저장 버튼 없이 fire-and-forget). |
 
 ### 알림 (Settings → 알림)
 | 요소 | 기능 |

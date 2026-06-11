@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { setBoardVisibility } from '../api/profiles.js'
+import { useT } from '../i18n.js'
 
 /* Magazine board card — hero image (4:3) + caption (keyword/title/overview/
    rule/meta), with a 공개·비공개 visibility pill. */
 
 function VisibilityPill({ board }) {
+  const t = useT()
   const [state, setState] = useState(board.visibility)
   const isPublic = state === 'public'
   return (
@@ -29,12 +31,13 @@ function VisibilityPill({ board }) {
       }}
     >
       <span style={{ width: 5, height: 5, borderRadius: '50%', background: isPublic ? '#7EE787' : 'rgba(255,255,255,0.5)' }} />
-      {isPublic ? '공개' : '비공개'}
+      {isPublic ? t('board.public') : t('board.private')}
     </button>
   )
 }
 
 function MagazineCard({ board, n }) {
+  const t = useT()
   return (
     <div
       style={{
@@ -57,7 +60,7 @@ function MagazineCard({ board, n }) {
         <div style={{ fontSize: 13, color: 'var(--color-text-muted)', lineHeight: 1.55, marginBottom: 18 }}>{board.overview}</div>
         <div style={{ height: 1, background: 'var(--color-border)', marginBottom: 12 }} />
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', color: 'var(--color-text-muted)', fontSize: 10, fontWeight: 600, letterSpacing: 'var(--ls-caps-wide)', fontFamily: 'var(--mono)', textTransform: 'uppercase' }}>
-          <span>{board.project_count} Projects</span>
+          <span>{board.project_count} {t('board.projects.suffix')}</span>
           <span>{board.date}</span>
         </div>
       </div>

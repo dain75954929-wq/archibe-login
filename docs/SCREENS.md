@@ -79,7 +79,7 @@ Profile (main)
 | 라벨 | hint | 유형 | 이동 / 동작 |
 |---|---|---|---|
 | **프로필 편집** | 정보 수정 | NavRow | `editMode = 'profile'`로 세팅 후 `edit` push (이름·역할·소속만, 추가 항목 없음) |
-| **테마 설정** | 색상 · 글꼴 | NavRow | `theme` push |
+| **테마 설정** | 색상 · 글꼴 · 언어 | NavRow | `theme` push |
 | **계정** | 아이디 · 이메일 | NavRow | `account` push |
 | **알림** | (없음) | NavRow | `notifications` push |
 | **그 외** | 버전 · 약관 · 오픈소스 | NavRow | (placeholder) `console.log('[settings]', 'more')` |
@@ -89,7 +89,7 @@ Profile (main)
 
 ## 6. 테마 설정 (`view = 'theme'`)
 
-`ThemePicker`(색상 4종) + `FontPicker`(글꼴 2종). 선택 즉시 적용 + `localStorage` 영속.
+`ThemePicker`(색상 4종) + `FontPicker`(글꼴 2종) + `LanguagePicker`(언어 2종). 선택 즉시 적용 + `localStorage` 영속.
 
 | 요소 | 유형 | 동작 |
 |---|---|---|
@@ -100,9 +100,12 @@ Profile (main)
 | **SynthWave '84** 스와치 | Tile | `applyTheme('synthwave')` |
 | **IBM Plex Sans KR** 타일 (ARCHIBE 미리보기) | Tile | `applyFont('ibm-plex')` |
 | **Noto Serif KR** 타일 (ARCHIBE 미리보기) | Tile | `applyFont('noto-serif')` |
+| **한국어** 타일 | Tile | `applyLang('ko')` — `<html lang="ko">` + `localStorage.archibe_lang`, 모든 UI 즉시 한국어 |
+| **ENGLISH** 타일 | Tile | `applyLang('en')` — `<html lang="en">` + `localStorage.archibe_lang`, 모든 UI 즉시 영어 |
 
 - 선택된 항목은 강조 테두리 + 외곽 글로우.
 - 테마 변경 시 `<meta name="theme-color">`도 함께 업데이트 (iOS 오버스크롤 배경 일치).
+- 언어 변경은 `useT()` 훅(`useSyncExternalStore` 기반)이 ProfilePage에 구독되어 있어 전체 화면 트리가 즉시 리렌더 — 새로고침 불필요.
 
 ---
 
@@ -163,7 +166,8 @@ Profile (main)
 | ← 뒤로 | IconBtn | `settings`로 pop |
 | **저장** | Text Btn (헤더 우측) | draft를 `updateMyProfile(d)`로 PATCH + setUser + pop |
 | **이름 (Display name)** | Input | `display_name` |
-| **역할 (Role)** | Input | `role`, placeholder: "Architecture Student" |
+| **역할 (Role)** | Input | `role`, placeholder: 
+스와이프하여 로그인 또는 가입"Architecture Student" |
 | **소속 (Affiliation)** | Input | `affiliation`, placeholder: "Korea University" |
 
 > 사용자 ID(Username)는 여기 없음 — **설정 → 계정**에서 별도 관리.

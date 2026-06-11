@@ -14,6 +14,7 @@
  */
 import { callApi } from './core.js'
 import { MOCK_ME, MOCK_FOLLOWING, MOCK_FOLLOWERS, MOCK_BOARDS } from './mock.js'
+import { t } from '../i18n.js'
 
 export const USE_MOCK = true
 
@@ -86,8 +87,8 @@ export async function setBoardVisibility(boardId, visibility) {
  * path here if the backend uses a different one (e.g. `/users/me/password/`).
  */
 export async function changePassword({ current_password, new_password }) {
-  if (!current_password) throw new Error('현재 비밀번호를 입력해주세요.')
-  if (!new_password || new_password.length < 8) throw new Error('새 비밀번호는 8자 이상이어야 합니다.')
+  if (!current_password) throw new Error(t('account.password.error.noCurrent'))
+  if (!new_password || new_password.length < 8) throw new Error(t('account.password.error.tooShort'))
   if (USE_MOCK) {
     /* Mock can't actually verify the current password — pretend success
        so the UI flow can be tested. Real verification happens server-side. */

@@ -1,11 +1,9 @@
 import { useState, useRef } from 'react'
+import { useT } from '../i18n.js'
 
-const ITEM_TYPES = {
-  instagram: { label: 'Instagram', placeholder: '@handle' },
-  portfolio: { label: 'Portfolio', placeholder: 'yoursite.com' },
-  email: { label: 'Email', placeholder: 'you@email.com' },
-  custom: { label: 'Link', placeholder: '내용 입력' },
-}
+/* Only the type keys live here — labels/placeholders come from i18n
+   at render time via t(`edit.items.type.${key}`). */
+const ITEM_TYPE_KEYS = ['instagram', 'portfolio', 'email', 'custom']
 
 const field = {
   width: '100%', padding: '12px 14px',
@@ -21,6 +19,7 @@ const label = {
 }
 
 export default function EditCardForm({ user, onChange, showItems = true }) {
+  const t = useT()
   const [draft, setDraft] = useState(() => ({
     display_name: user.display_name || '',
     role: user.role || '',
@@ -41,7 +40,12 @@ export default function EditCardForm({ user, onChange, showItems = true }) {
   const addItem = (type) => {
     const id = seq + 1; setSeq(id)
     focusItemId.current = id
-    commit({ ...draft, items: [...draft.items, { id, type, label: ITEM_TYPES[type].label, value: '' }] })
+    /* Store the localized label at creation time so the business card front
+       (which doesn't know the type) keeps showing it. Stored item.label can
+       be stale if the user toggles language after adding — acceptable tradeoff
+       (re-typing the item gets a fresh label; backend version will be the
+       source of truth post-sync anyway). */
+    commit({ ...draft, items: [...draft.items, { id, type, label: t(`edit.items.type.${type}`), value: '' }] })
   }
   const setItemValue = (id, value) =>
     commit({ ...draft, items: draft.items.map((it) => (it.id === id ? { ...it, value } : it)) })
@@ -51,16 +55,16 @@ export default function EditCardForm({ user, onChange, showItems = true }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <label>
-        <span style={label}>이름 (Display name)</span>
+        <span style={label}>{t('edit.field.name')}</span>
         <input style={field} value={draft.display_name} onChange={setText('display_name')} />
       </label>
       <label>
-        <span style={label}>역할 (Role)</span>
-        <input style={field} value={draft.role} onChange={setText('role')} placeholder="Architecture Student" />
+        <span style={label}>{t('edit.field.role')}</span>
+        <input style={field} value={draft.role} onChange={setText('role')} placeholder={t('edit.field.role.placeholder')} />
       </label>
       <label>
-        <span style={label}>소속 (Affiliation)</span>
-        <input style={field} value={draft.affiliation} onChange={setText('affiliation')} placeholder="Korea University" />
+        <span style={label}>{t('edit.field.affiliation')}</span>
+        <input style={field} value={draft.affiliation} onChange={setText('affiliation')} placeholder={t('edit.field.affiliation.placeholder')} />
       </label>
       {/* 사용자 ID는 설정 → 계정에서 별도 관리. 명함/프로필 수정 폼에서는 노출하지 않음. */}
 
@@ -68,11 +72,11 @@ export default function EditCardForm({ user, onChange, showItems = true }) {
       {showItems && (
       <section style={{ marginTop: 14, paddingTop: 20, borderTop: '1px solid var(--color-border)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
-          <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: 'var(--ls-caps)', color: 'var(--color-text)', textTransform: 'uppercase' }}>추가 항목</span>
-          <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>SNS · 포트폴리오 · 이메일 등</span>
+          <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: 'var(--ls-caps)', color: 'var(--color-text)', textTransform: 'uppercase' }}>{t('edit.items.title')}</span>
+          <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{t('edit.items.subtitle')}</span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          {Object.entries(ITEM_TYPES).map(([type, t]) => (
+          {ITEM_TYPE_KEYS.map((type) => (
             <button
               key={type} type="button" onClick={() => addItem(type)}
               style={{
@@ -83,7 +87,7 @@ export default function EditCardForm({ user, onChange, showItems = true }) {
               }}
             >
               <span style={{ color: 'var(--color-text-muted)', fontSize: 14 }}>＋</span>
-              {type === 'portfolio' ? '포트폴리오 URL' : type === 'email' ? '이메일' : type === 'custom' ? '직접 추가' : t.label}
+              {t(`edit.items.add.${type}`)}
             </button>
           ))}
         </div>
@@ -92,7 +96,7 @@ export default function EditCardForm({ user, onChange, showItems = true }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
             {draft.items.map((it) => (
               <div key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ flexShrink: 0, width: 76, fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)' }}>{ITEM_TYPES[it.type]?.label || 'Link'}</span>
+                <span style={{ flexShrink: 0, width: 76, fontSize: 11, fontWeight: 600, color: 'var(--color-text-muted)' }}>{t(`edit.items.type.${it.type}`)}</span>
                 <input
                   ref={(el) => {
                     if (el && it.id === focusItemId.current) {
@@ -119,10 +123,10 @@ export default function EditCardForm({ user, onChange, showItems = true }) {
                   }}
                   style={{ ...field, flex: 1, minWidth: 0 }}
                   value={it.value}
-                  placeholder={ITEM_TYPES[it.type]?.placeholder}
+                  placeholder={t(`edit.items.placeholder.${it.type}`)}
                   onChange={(e) => setItemValue(it.id, e.target.value)}
                 />
-                <button type="button" onClick={() => removeItem(it.id)} aria-label="삭제"
+                <button type="button" onClick={() => removeItem(it.id)} aria-label={t('common.delete')}
                   style={{ flexShrink: 0, width: 34, height: 40, border: 0, background: 'transparent', color: 'var(--color-text-dim)', fontSize: 20, cursor: 'pointer', borderRadius: 'var(--radius-sm)' }}>
                   ×
                 </button>

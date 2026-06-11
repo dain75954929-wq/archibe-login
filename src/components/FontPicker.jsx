@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { FONTS, getFont, applyFont } from '../themes.js'
+import { useT } from '../i18n.js'
 
 /* Font picker — previews each candidate font with the word "ARCHIBE"
    (design.md §6: the label itself shows the font). Selecting applies the
@@ -29,11 +30,12 @@ function FontTile({ font, selected, onSelect }) {
 }
 
 export default function FontPicker() {
+  const t = useT()
   const [current, setCurrent] = useState(getFont())
   const select = (id) => { applyFont(id); setCurrent(id) }
   return (
     <div>
-      <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: 'var(--ls-caps)', color: 'var(--color-text-muted)', textTransform: 'uppercase', marginBottom: 10, padding: '0 2px' }}>글꼴</div>
+      <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: 'var(--ls-caps)', color: 'var(--color-text-muted)', textTransform: 'uppercase', marginBottom: 10, padding: '0 2px' }}>{t('theme.section.font')}</div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         {FONTS.map((f) => <FontTile key={f.id} font={f} selected={current === f.id} onSelect={select} />)}
       </div>
